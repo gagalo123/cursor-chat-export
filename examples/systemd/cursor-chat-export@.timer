@@ -1,0 +1,12 @@
+[Unit]
+# System-level template timer for cursor-chat-export.
+Description=Run cursor-chat-export daily for user %i
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=15min
+Persistent=true
+Unit=cursor-chat-export@%i.service
+
+[Install]
+WantedBy=timers.target

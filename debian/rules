@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+# Debian packaging rules. Driven by debhelper + dh-python + pybuild,
+# which know how to build a wheel from pyproject.toml and install it
+# into the right system paths.
+
+export PYBUILD_NAME = cursor_chat_export
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild

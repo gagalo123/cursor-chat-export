@@ -1,0 +1,26 @@
+Source: cursor-chat-export
+Section: utils
+Priority: optional
+Maintainer: luojinyao <luojinyao@local>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               python3-all (>= 3.11),
+               python3-hatchling,
+               pybuild-plugin-pyproject
+Standards-Version: 4.6.2
+Homepage: https://github.com/yourname/cursor-chat-export
+Rules-Requires-Root: no
+
+Package: cursor-chat-export
+Architecture: all
+Depends: ${python3:Depends},
+         ${misc:Depends},
+         python3 (>= 3.11)
+Description: Export Cursor IDE chats and Agent CLI transcripts to Markdown
+ cursor-chat-export reads Cursor's state.vscdb (IDE composer chats) and
+ ~/.cursor/projects/*/agent-transcripts (CLI transcripts) and produces
+ token-friendly Markdown files grouped by workspace.
+ .
+ The tool is idempotent and opens the database read-only, so it is safe
+ to schedule periodically via cron or a systemd timer to keep an
+ always-current archive that an LLM can re-read cheaply.

@@ -1,0 +1,20 @@
+[Unit]
+# System-level template unit: run cursor-chat-export as user %i.
+#
+# Enable for user "alice" with:
+#   sudo systemctl enable --now cursor-chat-export@alice.timer
+ConditionPathExists=/home/%i/.config/Cursor/User/globalStorage/state.vscdb
+
+[Service]
+Type=oneshot
+User=%i
+Group=%i
+ExecStart=/usr/bin/cursor-chat-export \
+    --out /home/%i/cursor_archive \
+    --lock /run/user/0/cursor-chat-export-%i.lock \
+    --log-level info
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/%i/cursor_archive

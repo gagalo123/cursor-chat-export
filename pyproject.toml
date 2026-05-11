@@ -29,7 +29,10 @@ dependencies = []
 "Issues" = "https://github.com/yourname/cursor-chat-export/issues"
 
 [project.scripts]
+# Two names: the conventional CLI form (kebab-case) and the underscore
+# alias that matches the Python module name.
 cursor-chat-export = "cursor_chat_export.cli:main"
+cursor_chat_export = "cursor_chat_export.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cursor_chat_export"]

@@ -34,14 +34,70 @@ is inconsistent across the two).
 
 ## Install
 
+Requires Python 3.11+ (uses `tomllib` from stdlib). No third-party
+runtime dependencies. Pick whichever install method fits:
+
+### Option 1 — `pipx` (recommended)
+
+Isolated venv, single binary on `$PATH`, easy to upgrade/uninstall.
+
 ```bash
-pip install .
-# or, without installing:
-python -m cursor_chat_export --help
+pipx install .                          # from a checkout
+pipx install git+https://github.com/yourname/cursor-chat-export.git
 ```
 
-Requires Python 3.11+ (uses `tomllib` from stdlib). No third-party
-runtime dependencies.
+After install you get **two** commands (same tool, different name):
+
+```bash
+cursor-chat-export --help
+cursor_chat_export --help
+```
+
+### Option 2 — `pip` (current user)
+
+```bash
+pip install --user .                    # drops binary into ~/.local/bin
+```
+
+Make sure `~/.local/bin` is on `$PATH`.
+
+### Option 3 — system-wide `.deb` (Debian / Ubuntu)
+
+The most "real `apt install`"-like experience: build a `.deb`, then
+install it system-wide so `cursor-chat-export` works for every user.
+
+```bash
+# 1. Install build deps (one-time).
+sudo apt install debhelper dh-python python3-all python3-hatchling \
+                 pybuild-plugin-pyproject devscripts
+
+# 2. Build + install.
+make install-deb
+# (equivalent to: dpkg-buildpackage -us -uc -b
+#  && sudo apt install ../cursor-chat-export_0.1.0-1_all.deb)
+
+# 3. Use it from anywhere.
+cursor-chat-export --help
+
+# Later, uninstall like any other apt package.
+sudo apt remove cursor-chat-export
+```
+
+### Option 4 — `make`-driven shortcut
+
+```bash
+make install          # pip install --user .
+make install-pipx     # pipx install --force .
+make install-system   # sudo pip install /usr/local
+make uninstall
+make help             # see all targets
+```
+
+### Option 5 — no install, run from checkout
+
+```bash
+PYTHONPATH=src python3 -m cursor_chat_export --help
+```
 
 ## Usage
 
@@ -116,7 +172,9 @@ See [`examples/crontab.example`](examples/crontab.example):
 
 ### systemd timer
 
-See [`examples/systemd/`](examples/systemd/). Install as a user unit:
+See [`examples/systemd/`](examples/systemd/). Two flavours are provided:
+
+**Per-user (no sudo).** Install as a user unit:
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -124,6 +182,17 @@ cp examples/systemd/cursor-chat-export.{service,timer} ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now cursor-chat-export.timer
 systemctl --user list-timers cursor-chat-export.timer
+```
+
+**System-wide template (paired with `.deb` install).** The `@` template
+takes a username so one unit covers every account:
+
+```bash
+sudo cp examples/systemd/cursor-chat-export@.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now cursor-chat-export@alice.timer
+sudo systemctl enable --now cursor-chat-export@bob.timer
+systemctl list-timers 'cursor-chat-export@*'
 ```
 
 ## How chats are rendered

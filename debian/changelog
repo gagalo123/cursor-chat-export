@@ -1,0 +1,11 @@
+cursor-chat-export (0.1.0-1) unstable; urgency=medium
+
+  * Initial release.
+    - Export Cursor IDE composer chats from state.vscdb.
+    - Export Agent CLI transcripts from ~/.cursor/projects.
+    - Project-grouped Markdown output with INDEX.md.
+    - CLI args, environment variables, or TOML config file.
+    - PID lockfile for safe periodic execution.
+    - Example cron entry and systemd user timer unit.
+
+ -- luojinyao <luojinyao@local>  Mon, 11 May 2026 15:00:00 +0800
