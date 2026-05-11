@@ -140,6 +140,10 @@ jobs:
             pybuild-plugin-pyproject devscripts fakeroot
 
       - name: Build .deb
+        env:
+          # Keep pybuild on the apt-managed interpreter so Debian
+          # Build-Depends such as python3-hatchling are importable.
+          PATH: /usr/sbin:/usr/bin:/sbin:/bin
         run: dpkg-buildpackage -us -uc -b
 
       - name: Collect artifacts

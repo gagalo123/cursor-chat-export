@@ -145,6 +145,10 @@ jobs:
             pybuild-plugin-pyproject devscripts fakeroot
 
       - name: Build .deb
+        env:
+          # setup-python prepends GitHub's toolcache interpreter to PATH;
+          # pybuild must use /usr/bin/python3 so apt Build-Depends apply.
+          PATH: /usr/sbin:/usr/bin:/sbin:/bin
         run: dpkg-buildpackage -us -uc -b
 
       - name: Collect release artifacts
