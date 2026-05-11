@@ -21,3 +21,18 @@ cursor_export/
 cursor_export_*/
 out/
 *.lock
+
+# Debian / pybuild build artifacts (do not commit install trees or debhelper cruft)
+.pybuild/
+debian/files
+debian/debhelper-build-stamp
+debian/*.substvars
+debian/*.debhelper
+debian/*.debhelper.log
+debian/.debhelper/
+debian/tmp/
+debian/cursor-chat-export/
+*.deb
+*.ddeb
+*.buildinfo
+*.changes
