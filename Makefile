@@ -15,7 +15,7 @@
 #   make clean           # remove build artifacts
 #
 # Build dependencies for `make deb` on Debian/Ubuntu:
-#   sudo apt install debhelper dh-python python3-all python3-hatchling \
+#   sudo apt install build-essential debhelper dh-python python3-all python3-hatchling \
 #                    pybuild-plugin-pyproject devscripts
 
 PYTHON      ?= python3

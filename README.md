@@ -68,7 +68,7 @@ install it system-wide so `cursor-chat-export` works for every user.
 
 ```bash
 # 1. Install build deps (one-time).
-sudo apt install debhelper dh-python python3-all python3-hatchling \
+sudo apt install build-essential debhelper dh-python python3-all python3-hatchling \
                  pybuild-plugin-pyproject devscripts
 
 # 2. Build + install.
