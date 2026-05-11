@@ -149,7 +149,7 @@ jobs:
           # setup-python prepends the toolcache interpreter to PATH;
           # strip it so pybuild uses /usr/bin/python3 where apt
           # Build-Depends (e.g. python3-hatchling) are importable.
-          export PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '/opt/hostedtoolcache' | paste -sd ':')
+          PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '/opt/hostedtoolcache' | paste -sd ':')
           dpkg-buildpackage -us -uc -b
 
       - name: Collect release artifacts
