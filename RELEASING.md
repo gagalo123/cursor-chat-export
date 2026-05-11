@@ -55,7 +55,7 @@ to shift more freely:
 
 This is the part most likely to bite you. The version string lives in
 **three** places, and the release workflow's first step verifies they
-all agree with the pushed tag:
+all describe the pushed tag:
 
 | File                                       | What to change                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------- |
@@ -75,9 +75,11 @@ Notes:
   or just edit the file by hand. The trailer line must follow the
   exact format `-- Name <email>  Day, DD Mon YYYY HH:MM:SS +ZZZZ`.
 
-If any of the three disagrees with the tag, the release workflow's
-"Verify tag matches package version" step fails before any artifact
-is built.
+For final releases these strings are identical (`0.2.0` everywhere).
+For pre-releases, use each ecosystem's native spelling; the workflow
+normalizes those forms before comparing them. If any of the three
+disagrees with the tag, the release workflow's "Verify tag matches
+package version" step fails before any artifact is built.
 
 ## Pre-flight: one-time setup
 
@@ -136,6 +138,7 @@ Run this from a clean checkout of `main`.
    - build the wheel + sdist with `python -m build`,
    - validate them with `twine check`,
    - build the `.deb` with `dpkg-buildpackage -us -uc -b`,
+   - fail if any expected artifact is missing,
    - create a GitHub Release named after the tag with auto-generated
      release notes and the wheel / sdist / `.deb` / `.changes` /
      `.buildinfo` files attached.
@@ -160,7 +163,7 @@ promising it works:
 
 ```bash
 # Source files carry the full pre-release version, including the
-# pre-release suffix, so the workflow's tag/version check still passes.
+# pre-release suffix in each packaging format.
 # pyproject.toml          -> version = "0.2.0rc1"  (PEP 440 form)
 # __init__.py             -> __version__ = "0.2.0rc1"
 # debian/changelog        -> cursor-chat-export (0.2.0~rc1-1) unstable; ...
@@ -173,11 +176,8 @@ Two wrinkles to be aware of:
 - **PEP 440 vs SemVer.** Python packaging (`pyproject.toml`) uses PEP
   440, where pre-releases are written `0.2.0rc1` (no dash). SemVer (the
   git tag) uses `0.2.0-rc.1`. Debian uses `~` so that `0.2.0~rc1` sorts
-  *before* `0.2.0`. The version-check step in `release.yml` currently
-  compares strings exactly, so for now keep all three the same shape
-  and use the SemVer form (`0.2.0-rc.1`) everywhere if you really need
-  a pre-release. The simpler answer is: don't ship pre-releases unless
-  you actually need to.
+  *before* `0.2.0`. The release workflow normalizes these equivalent
+  forms before comparing them.
 - GitHub auto-detects `-rc.`/`-beta.`/`-alpha.` tags and marks the
   Release as "Pre-release". Set `prerelease: true` explicitly in
   `release.yml` if you want to override that.
@@ -239,8 +239,9 @@ project this size.
 
 - **`build`** — runs on `push` to a `v*.*.*` tag (or manual
   `workflow_dispatch`). It checks the tag against the three version
-  files, builds wheel + sdist + `.deb`, validates them, and uploads
-  everything as a `release-artifacts` artifact.
+  files, builds wheel + sdist + `.deb`, validates them, verifies every
+  expected file exists, and uploads everything as a `release-artifacts`
+  artifact.
 - **`publish`** — runs only when triggered by a tag. It downloads the
   `release-artifacts` bundle and creates / updates the GitHub Release
   with auto-generated notes and every file attached.

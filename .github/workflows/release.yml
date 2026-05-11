@@ -35,27 +35,96 @@ jobs:
       - name: Verify tag matches package version
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
-          pyproject_ver=$(awk -F'"' '/^version *=/ {print $2; exit}' pyproject.toml)
-          init_ver=$(awk -F'"' '/^__version__ *=/ {print $2; exit}' src/cursor_chat_export/__init__.py)
-          # debian/changelog top line: `cursor-chat-export (X.Y.Z-R) ...`.
-          # Strip everything up to the `(`, then drop the `-R) ...` tail,
-          # leaving just the upstream version.
-          deb_ver=$(awk 'NR==1 {sub(/^[^(]+\(/,""); sub(/-.*$/,""); print; exit}' debian/changelog)
+          python - <<'PY'
+          from __future__ import annotations
 
-          printf 'tag       = %s\n' "$tag"
-          printf 'pyproject = %s\n' "$pyproject_ver"
-          printf '__init__  = %s\n' "$init_ver"
-          printf 'debian    = %s\n' "$deb_ver"
+          import os
+          import re
+          import sys
+          import tomllib
+          from pathlib import Path
 
-          if [ "$tag" != "$pyproject_ver" ] || \
-             [ "$tag" != "$init_ver" ] || \
-             [ "$tag" != "$deb_ver" ]; then
-            echo "::error::tag '$tag' does not match all three source versions"
-            echo "Bump pyproject.toml, src/cursor_chat_export/__init__.py and debian/changelog before tagging (see RELEASING.md)."
-            exit 1
-          fi
+          LABELS = {
+              "a": "a",
+              "alpha": "a",
+              "b": "b",
+              "beta": "b",
+              "pre": "rc",
+              "preview": "rc",
+              "rc": "rc",
+          }
+
+          def normalize_version(raw: str) -> str:
+              version = raw.strip()
+              if version.startswith("v"):
+                  version = version[1:]
+              version = version.replace("~", "")
+
+              match = re.fullmatch(
+                  r"(?P<base>\d+\.\d+\.\d+)"
+                  r"(?:(?:[-_.])?(?P<label>a|alpha|b|beta|pre|preview|rc)"
+                  r"(?:[-_.])?(?P<number>\d+))?",
+                  version,
+                  flags=re.IGNORECASE,
+              )
+              if not match:
+                  return version
+
+              label = match.group("label")
+              if label is None:
+                  return match.group("base")
+              return (
+                  f"{match.group('base')}"
+                  f"{LABELS[label.lower()]}"
+                  f"{match.group('number')}"
+              )
+
+          def debian_upstream_version() -> str:
+              first_line = Path("debian/changelog").read_text(encoding="utf-8").splitlines()[0]
+              match = re.match(r"^[^(]+\(([^)]+)\)", first_line)
+              if not match:
+                  raise SystemExit("::error::could not parse debian/changelog version")
+
+              version = match.group(1)
+              if ":" in version:
+                  version = version.split(":", 1)[1]
+              if "-" in version:
+                  version = version.rsplit("-", 1)[0]
+              return version
+
+          pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          versions = {
+              "tag": os.environ["GITHUB_REF_NAME"],
+              "pyproject": pyproject["project"]["version"],
+              "__init__": re.search(
+                  r'^__version__\s*=\s*"([^"]+)"',
+                  Path("src/cursor_chat_export/__init__.py").read_text(encoding="utf-8"),
+                  flags=re.MULTILINE,
+              ).group(1),
+              "debian": debian_upstream_version(),
+          }
+          normalized = {name: normalize_version(value) for name, value in versions.items()}
+
+          for name in versions:
+              print(f"{name:<9} = {versions[name]} (normalized: {normalized[name]})")
+
+          expected = normalized["tag"]
+          mismatches = [
+              f"{name}={versions[name]}"
+              for name, value in normalized.items()
+              if value != expected
+          ]
+          if mismatches:
+              print(
+                  f"::error::tag '{versions['tag']}' does not match all source versions: "
+                  + ", ".join(mismatches)
+              )
+              print(
+                  "Bump pyproject.toml, src/cursor_chat_export/__init__.py and "
+                  "debian/changelog before tagging (see RELEASING.md)."
+              )
+              sys.exit(1)
+          PY
 
       - name: Install Python build tooling
         run: |
@@ -80,17 +149,32 @@ jobs:
 
       - name: Collect release artifacts
         run: |
+          set -euo pipefail
+          shopt -s nullglob
+
           mkdir -p release
-          cp dist/*               release/ 2>/dev/null || true
-          cp ../cursor-chat-export*.deb       release/ 2>/dev/null || true
-          cp ../cursor-chat-export*.changes   release/ 2>/dev/null || true
-          cp ../cursor-chat-export*.buildinfo release/ 2>/dev/null || true
+
+          wheels=(dist/*.whl)
+          sdists=(dist/*.tar.gz)
+          debs=(../cursor-chat-export_*.deb)
+          changes=(../cursor-chat-export_*.changes)
+          buildinfo=(../cursor-chat-export_*.buildinfo)
+
+          for group in wheels sdists debs changes buildinfo; do
+            declare -n files="$group"
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "::error::missing release artifact group: $group"
+              exit 1
+            fi
+            cp "${files[@]}" release/
+          done
+
           ls -la release/
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-artifacts
-          path: release/
+          path: release/*
           if-no-files-found: error
 
   publish:
@@ -104,9 +188,17 @@ jobs:
           name: release-artifacts
           path: release
 
+      - name: List downloaded release artifacts
+        run: ls -la release/
+
       - name: Create / update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: release/*
+          files: |
+            release/*.whl
+            release/*.tar.gz
+            release/*.deb
+            release/*.changes
+            release/*.buildinfo
           generate_release_notes: true
           fail_on_unmatched_files: true

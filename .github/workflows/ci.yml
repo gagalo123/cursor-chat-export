@@ -144,14 +144,28 @@ jobs:
 
       - name: Collect artifacts
         run: |
+          set -euo pipefail
+          shopt -s nullglob
+
           mkdir -p deb-artifacts
-          mv ../cursor-chat-export*.deb     deb-artifacts/ 2>/dev/null || true
-          mv ../cursor-chat-export*.changes deb-artifacts/ 2>/dev/null || true
-          mv ../cursor-chat-export*.buildinfo deb-artifacts/ 2>/dev/null || true
+
+          debs=(../cursor-chat-export_*.deb)
+          changes=(../cursor-chat-export_*.changes)
+          buildinfo=(../cursor-chat-export_*.buildinfo)
+
+          for group in debs changes buildinfo; do
+            declare -n files="$group"
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "::error::missing Debian artifact group: $group"
+              exit 1
+            fi
+            mv "${files[@]}" deb-artifacts/
+          done
+
           ls -la deb-artifacts/
 
       - uses: actions/upload-artifact@v4
         with:
           name: deb
-          path: deb-artifacts/
+          path: deb-artifacts/*
           if-no-files-found: error
