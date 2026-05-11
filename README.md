@@ -239,6 +239,8 @@ Every push and pull request runs the same checks on GitHub Actions
 Python 3.11 / 3.12 / 3.13, a wheel + sdist build, and a `.deb` build on
 Ubuntu. Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`,
 which builds the same artifacts and attaches them to a GitHub Release.
+See [RELEASING.md](RELEASING.md) for the version policy and the
+end-to-end release checklist.
 
 ## License
 

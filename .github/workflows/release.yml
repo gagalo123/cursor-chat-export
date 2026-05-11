@@ -28,6 +28,35 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # Refuse to build if the tag we were triggered by disagrees with the
+      # version baked into the source. Otherwise a `v0.2.0` tag could ship
+      # `cursor-chat-export_0.1.0-1_all.deb`, which is hard to debug after
+      # the fact. Skipped on `workflow_dispatch` (no tag context).
+      - name: Verify tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          pyproject_ver=$(awk -F'"' '/^version *=/ {print $2; exit}' pyproject.toml)
+          init_ver=$(awk -F'"' '/^__version__ *=/ {print $2; exit}' src/cursor_chat_export/__init__.py)
+          # debian/changelog top line: `cursor-chat-export (X.Y.Z-R) ...`.
+          # Strip everything up to the `(`, then drop the `-R) ...` tail,
+          # leaving just the upstream version.
+          deb_ver=$(awk 'NR==1 {sub(/^[^(]+\(/,""); sub(/-.*$/,""); print; exit}' debian/changelog)
+
+          printf 'tag       = %s\n' "$tag"
+          printf 'pyproject = %s\n' "$pyproject_ver"
+          printf '__init__  = %s\n' "$init_ver"
+          printf 'debian    = %s\n' "$deb_ver"
+
+          if [ "$tag" != "$pyproject_ver" ] || \
+             [ "$tag" != "$init_ver" ] || \
+             [ "$tag" != "$deb_ver" ]; then
+            echo "::error::tag '$tag' does not match all three source versions"
+            echo "Bump pyproject.toml, src/cursor_chat_export/__init__.py and debian/changelog before tagging (see RELEASING.md)."
+            exit 1
+          fi
+
       - name: Install Python build tooling
         run: |
           python -m pip install --upgrade pip
