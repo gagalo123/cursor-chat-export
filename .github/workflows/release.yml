@@ -154,20 +154,21 @@ jobs:
 
           mkdir -p release
 
-          wheels=(dist/*.whl)
-          sdists=(dist/*.tar.gz)
-          debs=(../cursor-chat-export_*.deb)
-          changes=(../cursor-chat-export_*.changes)
-          buildinfo=(../cursor-chat-export_*.buildinfo)
-
-          for group in wheels sdists debs changes buildinfo; do
-            declare -n files="$group"
-            if [ "${#files[@]}" -eq 0 ]; then
+          copy_artifacts() {
+            group="$1"
+            shift
+            if [ "$#" -eq 0 ]; then
               echo "::error::missing release artifact group: $group"
               exit 1
             fi
-            cp "${files[@]}" release/
-          done
+            cp "$@" release/
+          }
+
+          copy_artifacts wheels dist/*.whl
+          copy_artifacts sdists dist/*.tar.gz
+          copy_artifacts debs ../cursor-chat-export_*.deb
+          copy_artifacts changes ../cursor-chat-export_*.changes
+          copy_artifacts buildinfo ../cursor-chat-export_*.buildinfo
 
           ls -la release/
 

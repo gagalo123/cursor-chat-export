@@ -149,18 +149,19 @@ jobs:
 
           mkdir -p deb-artifacts
 
-          debs=(../cursor-chat-export_*.deb)
-          changes=(../cursor-chat-export_*.changes)
-          buildinfo=(../cursor-chat-export_*.buildinfo)
-
-          for group in debs changes buildinfo; do
-            declare -n files="$group"
-            if [ "${#files[@]}" -eq 0 ]; then
+          move_artifacts() {
+            group="$1"
+            shift
+            if [ "$#" -eq 0 ]; then
               echo "::error::missing Debian artifact group: $group"
               exit 1
             fi
-            mv "${files[@]}" deb-artifacts/
-          done
+            mv "$@" deb-artifacts/
+          }
+
+          move_artifacts debs ../cursor-chat-export_*.deb
+          move_artifacts changes ../cursor-chat-export_*.changes
+          move_artifacts buildinfo ../cursor-chat-export_*.buildinfo
 
           ls -la deb-artifacts/
 
