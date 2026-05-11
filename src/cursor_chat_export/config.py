@@ -10,22 +10,19 @@ Precedence (highest first):
    ``CURSOR_EXPORT_HOME``.
 4. Autodetect: assume the current ``$HOME``.
 """
+
 from __future__ import annotations
 
 import os
-import sys
+import tomllib
 from pathlib import Path
 
 from .exporter import Source
 
 
 def _toml_load(path: Path) -> dict:
-    if sys.version_info >= (3, 11):
-        import tomllib
-
-        with open(path, "rb") as f:
-            return tomllib.load(f)
-    raise RuntimeError("TOML config requires Python 3.11+")
+    with open(path, "rb") as f:
+        return tomllib.load(f)
 
 
 def autodetect(home: Path | None = None) -> Source:
@@ -92,9 +89,7 @@ def _from_config(path: Path) -> list[Source]:
                     else None
                 ),
                 out=out,
-                max_text=int(
-                    s.get("max_text", defaults.get("max_text", 6000))
-                ),
+                max_text=int(s.get("max_text", defaults.get("max_text", 6000))),
                 max_tool_result=int(
                     s.get(
                         "max_tool_result",

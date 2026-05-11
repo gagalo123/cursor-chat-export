@@ -1,0 +1,83 @@
+name: Release
+
+# Triggers on a semver-style tag push, e.g. `v0.1.0`, and also exposes a
+# manual `workflow_dispatch` button for testing the pipeline.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build wheel + sdist + .deb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python build tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+
+      - name: Build wheel + sdist
+        run: python -m build
+
+      - name: Validate Python distributions
+        run: python -m twine check dist/*
+
+      - name: Install Debian build tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debhelper dh-python python3-all python3-hatchling \
+            pybuild-plugin-pyproject devscripts fakeroot
+
+      - name: Build .deb
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Collect release artifacts
+        run: |
+          mkdir -p release
+          cp dist/*               release/ 2>/dev/null || true
+          cp ../cursor-chat-export*.deb       release/ 2>/dev/null || true
+          cp ../cursor-chat-export*.changes   release/ 2>/dev/null || true
+          cp ../cursor-chat-export*.buildinfo release/ 2>/dev/null || true
+          ls -la release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+          path: release
+
+      - name: Create / update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -1,4 +1,5 @@
 """Slug helpers for filesystem-safe titles and project directory names."""
+
 from __future__ import annotations
 
 import re

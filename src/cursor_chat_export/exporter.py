@@ -1,9 +1,10 @@
 """High-level orchestration: run one ``Source`` to completion."""
+
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 from .cli_source import export_cli
 from .ide_source import export_ide

@@ -14,13 +14,14 @@ Each ``.jsonl`` is one CLI session. Lines are
 We pick a human-readable title from the first non-noisy user message and
 write one Markdown file per session.
 """
+
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
 
 from .render import DEFAULT_MAX_TEXT, clean_user, short, truncate
 from .slug import normalize_proj, slugify

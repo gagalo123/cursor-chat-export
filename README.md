@@ -218,6 +218,28 @@ alternating `## U` (user) and `## A` (assistant) blocks. Specifically:
 - Output goes wherever you ask; the tool will not write outside `--out`.
 - Bug reports / PRs welcome.
 
+## Development
+
+```bash
+# 1. One-time setup: editable install + dev tooling + git hooks.
+make install-dev
+make pre-commit-install
+
+# 2. Day-to-day.
+make format        # ruff --fix + ruff format
+make lint          # ruff check + ruff format --check
+make typecheck     # mypy
+make check         # CLI smoke test
+make ci            # everything CI runs locally (lint + typecheck + check)
+make pre-commit-run  # run every hook against every file
+```
+
+Every push and pull request runs the same checks on GitHub Actions
+(`.github/workflows/ci.yml`): lint, mypy, the `make check` smoke test on
+Python 3.11 / 3.12 / 3.13, a wheel + sdist build, and a `.deb` build on
+Ubuntu. Pushing a `vX.Y.Z` tag triggers `.github/workflows/release.yml`,
+which builds the same artifacts and attaches them to a GitHub Release.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

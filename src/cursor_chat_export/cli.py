@@ -9,6 +9,7 @@ Designed for periodic execution (cron / systemd timer):
 * ``--json`` emits a structured summary for downstream tooling.
 * Non-zero exit code only on real errors; a lock conflict exits ``0``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -80,10 +81,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--projects",
-        help=(
-            "path to Cursor's per-project dir "
-            "(default: $HOME/.cursor/projects)"
-        ),
+        help=("path to Cursor's per-project dir (default: $HOME/.cursor/projects)"),
     )
     p.add_argument(
         "--home",

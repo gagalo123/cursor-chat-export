@@ -16,13 +16,14 @@ Relevant tables / keys:
 
 Everything else in the DB is ignored.
 """
+
 from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Callable
 
 from .render import (
     DEFAULT_MAX_TEXT,
@@ -155,9 +156,7 @@ def export_ide(
                 lines.append(f"- workspace: {wsp_path}")
             if c.get("subtitle") and c.get("subtitle") != title:
                 lines.append(f"- subtitle: {short(c['subtitle'], 200)}")
-            lines.append(
-                f"- mode: {c.get('unifiedMode') or c.get('forceMode') or ''}"
-            )
+            lines.append(f"- mode: {c.get('unifiedMode') or c.get('forceMode') or ''}")
             if c.get("isArchived"):
                 lines.append("- archived: true")
 

@@ -12,6 +12,7 @@ Token-saving strategy (aligned with the goal of "an AI re-reads this later"):
 * Empty bubbles (Cursor writes a lot of metadata-only bubbles with no
   text) are dropped entirely.
 """
+
 from __future__ import annotations
 
 import json

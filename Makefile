@@ -23,11 +23,12 @@ PIP         ?= $(PYTHON) -m pip
 PACKAGE     := cursor-chat-export
 VERSION     := $(shell awk -F\" '/^version *=/ {print $$2; exit}' pyproject.toml)
 
-.PHONY: help install install-pipx install-system uninstall \
-        wheel sdist deb install-deb clean check
+.PHONY: help install install-pipx install-system install-dev uninstall \
+        wheel sdist deb install-deb clean check \
+        lint format typecheck pre-commit-install pre-commit-run ci
 
 help:
-	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z_-]+:.*##/{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN{FS=":.*##"} /^[a-zA-Z_-]+:.*##/{printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 install: ## pip install --user (no sudo, drops binary into ~/.local/bin)
 	$(PIP) install --user .
@@ -37,6 +38,9 @@ install-pipx: ## pipx install (isolated venv, recommended)
 
 install-system: ## pip install into /usr/local (needs sudo)
 	sudo $(PIP) install --prefix=/usr/local --break-system-packages .
+
+install-dev: ## editable install with dev tooling (ruff, mypy, pre-commit)
+	$(PIP) install -e ".[dev]"
 
 uninstall: ## remove the package via pip
 	-$(PIP) uninstall -y $(PACKAGE)
@@ -60,6 +64,25 @@ install-deb: deb ## build + install the .deb (needs sudo)
 check: ## quick import + --help smoke test
 	PYTHONPATH=src $(PYTHON) -m cursor_chat_export --help >/dev/null
 	@echo "OK: package imports and --help works"
+
+lint: ## ruff lint + format check
+	ruff check .
+	ruff format --check .
+
+format: ## auto-fix lint issues + format
+	ruff check --fix .
+	ruff format .
+
+typecheck: ## mypy on src/
+	mypy
+
+pre-commit-install: ## install git hooks managed by pre-commit
+	pre-commit install
+
+pre-commit-run: ## run all pre-commit hooks against the whole tree
+	pre-commit run --all-files
+
+ci: lint typecheck check ## what GitHub Actions runs locally (no .deb build)
 
 clean: ## remove build artifacts
 	rm -rf build/ dist/ *.egg-info src/*.egg-info

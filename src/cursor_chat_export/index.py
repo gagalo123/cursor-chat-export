@@ -6,6 +6,7 @@ The index has two parts:
    total session count. Helpful to see which workspace is the noisiest.
 2. *Sessions per project*: a sub-table per project, sorted newest-first.
 """
+
 from __future__ import annotations
 
 from collections import Counter
@@ -67,9 +68,7 @@ def write_index(
         s[e["kind"]] += 1
     for p, _ in proj_counter.most_common():
         s = proj_stats[p]
-        lines.append(
-            f"| `{p}` | {s['ide'] + s['cli']} | {s['ide']} | {s['cli']} |"
-        )
+        lines.append(f"| `{p}` | {s['ide'] + s['cli']} | {s['ide']} | {s['cli']} |")
     lines.append("")
 
     lines.append("## Part 2: sessions (grouped by project, newest first)")
