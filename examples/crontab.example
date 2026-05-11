@@ -1,0 +1,17 @@
+# cursor-chat-export — sample crontab entries.
+#
+# Install for the current user with:
+#   crontab -e
+# and paste one of the lines below (adjusted to your paths).
+#
+# The tool is idempotent (re-runs overwrite); the optional `flock`
+# guards against overlap if a previous run is still going.
+
+# Once a day at 03:30 — single source (current user, autodetected).
+30 3 * * * /usr/bin/flock -n /tmp/cursor-chat-export.lock /usr/local/bin/cursor-chat-export --out $HOME/cursor_archive --log-level warning
+
+# Every 6 hours, with explicit paths.
+0 */6 * * * /usr/local/bin/cursor-chat-export --db $HOME/.config/Cursor/User/globalStorage/state.vscdb --projects $HOME/.cursor/projects --out $HOME/cursor_archive --lock /tmp/cursor-chat-export.lock --log-level warning
+
+# Multi-source via TOML config (one machine, many users).
+0 4 * * * /usr/local/bin/cursor-chat-export --config /etc/cursor-chat-export.toml --lock /var/run/cursor-chat-export.lock --log-level info

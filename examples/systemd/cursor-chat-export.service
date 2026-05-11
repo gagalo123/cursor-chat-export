@@ -1,0 +1,17 @@
+[Unit]
+Description=Cursor chat export (one-shot)
+# Skip silently if there's nothing to export.
+ConditionPathExists=%h/.config/Cursor/User/globalStorage/state.vscdb
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cursor-chat-export \
+    --out %h/cursor_archive \
+    --lock %t/cursor-chat-export.lock \
+    --log-level info
+# Be nice — this is an archival job, not user-interactive.
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=%h/cursor_archive

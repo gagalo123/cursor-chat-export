@@ -1,0 +1,26 @@
+# Multi-source config for cursor-chat-export.
+#
+# Useful when one machine hosts multiple users / Cursor installs and
+# you want a single cron job to archive all of them.
+#
+# Usage:
+#   cursor-chat-export --config /etc/cursor-chat-export.toml
+
+# Common defaults; each source can override.
+[defaults]
+out = "/var/lib/cursor-export"   # source name is appended automatically
+max_text = 6000
+max_tool_result = 300
+
+[[sources]]
+name = "alice"
+db = "/home/alice/.config/Cursor/User/globalStorage/state.vscdb"
+projects = "/home/alice/.cursor/projects"
+# out is auto-derived as /var/lib/cursor-export/alice
+
+[[sources]]
+name = "bob"
+db = "~/.config/Cursor/User/globalStorage/state.vscdb"
+projects = "~/.cursor/projects"
+out = "/srv/archives/bob-cursor"  # explicit override
+max_text = 8000                    # bob wants longer bodies

@@ -1,0 +1,13 @@
+[Unit]
+Description=Run cursor-chat-export daily
+
+[Timer]
+OnCalendar=daily
+# Spread the load if multiple machines hit the same schedule.
+RandomizedDelaySec=15min
+# Catch up after the machine was off.
+Persistent=true
+Unit=cursor-chat-export.service
+
+[Install]
+WantedBy=timers.target
